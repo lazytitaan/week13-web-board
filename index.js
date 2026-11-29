@@ -10,10 +10,10 @@ app.set('view engine', 'ejs');
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(express.static(path.join(__dirname, 'public')));
-app.use('/user', userRoutes);
+app.use('/users', userRoutes);
 
 app.get('/', (req, res) => {
-  res.send('<h1>myWebBoard</h1><a href="/user/reg">회원가입</a>');
+  res.send('<h1>myWebBoard</h1><a href="/users/reg">회원가입</a>');
 });
 
 app.listen(PORT, '0.0.0.0', () => {

@@ -9,6 +9,6 @@ npm install
 npm start
 ```
 
-브라우저에서 `http://localhost:3000/` 또는 `http://localhost:3000/user/reg`에 접속합니다. 배포 환경에서는 `PORT` 환경 변수를 사용합니다.
+브라우저에서 `http://localhost:3000/` 또는 `http://localhost:3000/users/reg`에 접속합니다. 배포 환경에서는 `PORT` 환경 변수를 사용합니다.
 
 데이터베이스 연결이 필요한 후속 실습에서는 `.env.example`을 참고해 `.env`를 만들고 개인 접속 정보를 입력합니다. `.env`와 `node_modules`는 저장소에 올리지 않습니다. 현재 회원가입 화면은 데이터베이스에 연결하거나 정보를 저장하지 않습니다.
