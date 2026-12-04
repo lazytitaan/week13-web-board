@@ -5,7 +5,8 @@
   "description": "웹 프로그래밍 13주차 게시판 실습",
   "main": "index.js",
   "scripts": {
-    "start": "node index.js"
+    "start": "node index.js",
+    "test": "node --test"
   },
   "dependencies": {
     "dotenv": "^18.0.10",
