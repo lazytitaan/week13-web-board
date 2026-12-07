@@ -17,6 +17,7 @@ if (isProduction) app.set('trust proxy', 1);
 
 app.set('views', path.join(__dirname, 'views'));
 app.set('view engine', 'ejs');
+app.set('views', path.join(__dirname, 'views'));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(express.static(path.join(__dirname, 'public')));
@@ -33,6 +34,10 @@ app.get('/', (req, res) => {
   res.render('home', { user: req.session.user });
 });
 
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`서버 실행 중: 포트 ${PORT}`);
-});
+if (require.main === module) {
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`서버 실행 중: 포트 ${PORT}`);
+  });
+}
+
+module.exports = app;
