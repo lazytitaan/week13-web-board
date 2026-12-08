@@ -53,4 +53,25 @@ router.get('/list{/:page}', requireLogin, async (req, res) => {
   }
 });
 
+router.get('/view/:idx', requireLogin, async (req, res) => {
+  const { idx } = req.params;
+  if (!/^\d+$/.test(idx) || !Number.isSafeInteger(Number(idx)) || Number(idx) < 1) {
+    return res.status(404).send('글을 찾을 수 없습니다.');
+  }
+
+  try {
+    const dbConn = require('../db/dbConnect');
+    const [rows] = await dbConn.execute(
+      'SELECT userid, title, reg_date, hit, content FROM board WHERE idx = ?',
+      [Number(idx)]
+    );
+    const [row] = rows;
+    if (!row) return res.status(404).send('글을 찾을 수 없습니다.');
+    return res.render('view', { row });
+  } catch (err) {
+    console.error('글 조회 오류:', err.code);
+    return res.status(500).send('글을 불러오지 못했습니다.');
+  }
+});
+
 module.exports = router;
