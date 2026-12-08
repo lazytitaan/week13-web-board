@@ -9,6 +9,7 @@
   <% if (user) { %>
     <p><%= user.name %>님, 환영합니다.</p>
     <a href="/users/info">내 정보</a>
+    <a href="/board/list">글목록</a>
     <a href="/board/write">글쓰기</a>
     <form method="post" action="/users/logout">
       <button type="submit">로그아웃</button>

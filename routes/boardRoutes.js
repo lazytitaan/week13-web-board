@@ -28,4 +28,29 @@ router.route('/write')
     }
   });
 
+router.get('/list{/:page}', requireLogin, async (req, res) => {
+  const requestedPage = Number(req.params.page ?? 0);
+  const pageCount = 5;
+
+  try {
+    const dbConn = require('../db/dbConnect');
+    const [results] = await dbConn.query('SELECT COUNT(*) AS cnt FROM board');
+    const totalCount = results[0].cnt;
+    const totalPage = Math.ceil(totalCount / pageCount);
+    const lastPage = Math.max(0, totalPage - 1);
+    const page = Number.isSafeInteger(requestedPage)
+      ? Math.min(Math.max(0, requestedPage), lastPage)
+      : 0;
+    const offset = page * pageCount;
+    const [rows] = await dbConn.execute(
+      'SELECT idx, userid, title, reg_date, hit FROM board ORDER BY idx DESC LIMIT ?, ?',
+      [offset, pageCount]
+    );
+    return res.render('list', { rows, page, totalPage });
+  } catch (err) {
+    console.error('게시판 목록 조회 오류:', err.code);
+    return res.status(500).send('게시판 목록을 불러오지 못했습니다.');
+  }
+});
+
 module.exports = router;
