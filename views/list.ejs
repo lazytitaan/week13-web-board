@@ -13,6 +13,10 @@
     <form method="post" action="/users/logout">
         <button type="submit">로그아웃</button>
     </form>
+    <form action="/board/list" method="get">
+        <button type="submit" name="sort" value="new">최신순</button>
+        <button type="submit" name="sort" value="old">오래된순</button>
+    </form>
     <table>
         <tr>
             <th>번호</th>
@@ -27,7 +31,7 @@
         <tr>
             <td><%= row.idx %></td>
             <td><%= row.userid %></td>
-            <td><a href="/board/view/<%= row.idx %>?page=<%= page %>"><%= row.title %></a></td>
+            <td><a href="/board/view/<%= row.idx %>?page=<%= page %>&amp;sort=<%= sort %>"><%= row.title %></a></td>
             <td><%= row.reg_date %></td>
             <td><%= row.hit %></td>
         </tr>
@@ -41,12 +45,12 @@
         <tr>
             <td width="35">
                 <% if(prev >= 0){ %>
-                    <a href="/board/list/<%=prev%>">[이전]</a>
+                    <a href="/board/list/<%=prev%>?sort=<%= sort %>">[이전]</a>
                 <% } %>
             </td>
             <td width="35">
                 <% if( next < totalPage){ %>
-                    <a href="/board/list/<%=next%>">[다음]</a>
+                    <a href="/board/list/<%=next%>?sort=<%= sort %>">[다음]</a>
                 <% } %>
             </td>
         </tr>

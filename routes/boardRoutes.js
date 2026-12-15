@@ -7,6 +7,10 @@ function requireLogin(req, res, next) {
         return res.redirect('/users/login');
     }
     res.locals.page = req.query.page || 0;
+    res.locals.sort = 'new';
+    if (req.query.sort === 'old') {
+        res.locals.sort = 'old';
+    }
     next();
 }
 
@@ -60,7 +64,10 @@ router.route('/list{/*page}')
         }
 
         try {
-            let sql = 'select * from board order by idx desc limit ?, ?';
+            let sql = 'select * from board order by reg_date desc, idx desc limit ?, ?';
+            if (res.locals.sort === 'old') {
+                sql = 'select * from board order by reg_date asc, idx asc limit ?, ?';
+            }
             let [rows] = await dbConn.query(sql, [offset, pageCount]);
             return res.render('list', { rows, page, totalPage });
         } catch (err) {
@@ -120,7 +127,7 @@ router.route('/edit/:idx')
     try {
       const sql = 'update board set title = ?, content = ? where idx = ? and userid = ?';
       await dbConn.query(sql, [title, content, Number(req.params.idx), req.session.userid]);
-      return res.redirect('/board/list/' + res.locals.page);
+      return res.redirect('/board/list/' + res.locals.page + '?sort=' + res.locals.sort);
     } catch (err) {
       console.error('글 수정 오류:', err);
       return res.status(500).send('글을 수정하지 못했습니다.');
@@ -137,7 +144,7 @@ router.route('/del/:idx')
     try {
       const sql = 'delete from board where idx = ? and userid = ?';
       await dbConn.query(sql, [Number(req.params.idx), req.session.userid]);
-      return res.redirect('/board/list/' + res.locals.page);
+      return res.redirect('/board/list/' + res.locals.page + '?sort=' + res.locals.sort);
     } catch (err) {
       console.error('글 삭제 오류:', err);
       return res.status(500).send('글을 삭제하지 못했습니다.');
