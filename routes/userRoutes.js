@@ -76,7 +76,8 @@ router.route('/login')
 
       req.session.regenerate(err => {
         if (err) return next(err);
-        req.session.user = { userid: user.userid, name: user.name };
+        req.session.userid = user.userid;
+        req.session.name = user.name;
         req.session.save(err => {
           if (err) return next(err);
           res.redirect('/');
@@ -89,8 +90,8 @@ router.route('/login')
   });
 
 router.get('/info', (req, res) => {
-  if (!req.session.user) return res.status(401).send('로그인이 필요합니다.');
-  return res.render('user_info', { user: req.session.user });
+  if (!req.session.userid) return res.status(401).send('로그인이 필요합니다.');
+  return res.render('user_info', { userid: req.session.userid, name: req.session.name });
 });
 
 router.post('/logout', (req, res, next) => {

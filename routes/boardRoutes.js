@@ -1,36 +1,30 @@
 const express = require('express');
 const router = express.Router();
 
+// 로그인한 회원만 게시판을 사용할 수 있다.
 function requireLogin(req, res, next) {
-  if (!req.session.user) return res.redirect('/users/login');
-  const page = Number(req.query.page ?? 0);
-  res.locals.page = Number.isSafeInteger(page) && page >= 0 ? page : 0;
-  next();
+    if (!req.session.userid) {
+        return res.redirect('/users/login');
+    }
+    res.locals.page = req.query.page || 0;
+    next();
 }
 
 router.use(requireLogin);
-
-router.param('idx', (req, res, next, value) => {
-  const idx = Number(value);
-  if (!/^\d+$/.test(value) || !Number.isSafeInteger(idx) || idx < 1) {
-    return res.status(404).send('글을 찾을 수 없습니다.');
-  }
-  next();
-});
 
 router.route('/write')
   .get((req, res) => res.render('write'))
   .post(async (req, res) => {
     const { title, content } = req.body || {};
-    if (!validPost(title, content)) {
+    if (typeof title !== 'string' || typeof content !== 'string' || !title.trim() || !content.trim()) {
       return res.status(400).send('제목과 본문을 확인해 주세요.');
     }
 
-    const { userid } = req.session.user;
+    const userid = req.session.userid;
     try {
       const dbConn = require('../db/dbConnect');
       const sql = 'INSERT INTO board (userid, title, content, hit, reg_date, reg_ip) VALUES (?, ?, ?, 0, NOW(), ?)';
-      await dbConn.execute(sql, [userid, title, content, req.ip || '']);
+      await dbConn.query(sql, [userid, title, content, req.ip || '']);
       return res.redirect('/board/list');
     } catch (err) {
       console.error('글쓰기 처리 오류:', err.code);
@@ -38,35 +32,47 @@ router.route('/write')
     }
   });
 
-router.get('/list{/:page}', async (req, res) => {
-  const requestedPage = Number(req.params.page ?? 0);
-  const pageCount = 5;
+// 리스트 페이지
+router.route('/list{/*page}')
+    .get(async (req, res) => {
+        let page = req.params.page || 0;
+        const pageCount = 5;
+        let totalPage = 0;
+        let offset = 0;
+        const dbConn = require('../db/dbConnect');
 
-  try {
-    const dbConn = require('../db/dbConnect');
-    const [results] = await dbConn.query('SELECT COUNT(*) AS cnt FROM board');
-    const totalCount = results[0].cnt;
-    const totalPage = Math.ceil(totalCount / pageCount);
-    const lastPage = Math.max(0, totalPage - 1);
-    const page = Number.isSafeInteger(requestedPage)
-      ? Math.min(Math.max(0, requestedPage), lastPage)
-      : 0;
-    const offset = page * pageCount;
-    const [rows] = await dbConn.execute(
-      'SELECT idx, userid, title, reg_date, hit FROM board ORDER BY idx DESC LIMIT ?, ?',
-      [offset, pageCount]
-    );
-    return res.render('list', { rows, page, totalPage });
-  } catch (err) {
-    console.error('게시판 목록 조회 오류:', err.code);
-    return res.status(500).send('게시판 목록을 불러오지 못했습니다.');
-  }
-});
+        try {
+            let sql = 'select count(*) as cnt from board';
+            let [results] = await dbConn.query(sql);
+            let totalCount = results[0].cnt;
+            totalPage = Math.ceil(totalCount / pageCount);
+
+            if (page < 0) {
+                page = 0;
+            }
+            if (page >= totalPage) {
+                page = totalPage - 1;
+            }
+            offset = page * pageCount;
+        } catch (err) {
+            console.error('전체 글 개수 조회 오류:', err);
+            return res.status(500).send('게시판 목록 조회 오류');
+        }
+
+        try {
+            let sql = 'select * from board order by idx desc limit ?, ?';
+            let [rows] = await dbConn.query(sql, [offset, pageCount]);
+            return res.render('list', { rows, page, totalPage });
+        } catch (err) {
+            console.error('해당 페이지 글목록 조회 오류:', err);
+            return res.status(500).send('게시판 목록 조회 오류');
+        }
+    });
 
 // 글 보기
-router.get('/view/:idx', async (req, res) => {
+router.route('/view/:idx').get(async (req, res) => {
   const idx = Number(req.params.idx);
-  const userid = req.session.user.userid;
+  const userid = req.session.userid;
   const dbConn = require('../db/dbConnect');
 
   try {
@@ -82,19 +88,14 @@ router.get('/view/:idx', async (req, res) => {
   }
 });
 
-function validPost(title, content) {
-  return typeof title === 'string' && title.trim() && title.length <= 256 &&
-    typeof content === 'string' && content.trim() && Buffer.byteLength(content, 'utf8') <= 65535;
-}
-
 // 수정·삭제 전 글 작성자 확인
 async function checkWriter(req, res, next) {
   const dbConn = require('../db/dbConnect');
   try {
-    const [rows] = await dbConn.query('select * from board where idx = ?', [req.params.idx]);
+    const [rows] = await dbConn.query('select * from board where idx = ?', [Number(req.params.idx)]);
     const row = rows[0];
     if (!row) return res.status(404).send('게시글이 존재하지 않습니다.');
-    if (row.userid !== req.session.user.userid) {
+    if (row.userid !== req.session.userid) {
       return res.status(403).send('작성자만 수정하거나 삭제할 수 있습니다.');
     }
     res.locals.row = row;
@@ -112,13 +113,13 @@ router.route('/edit/:idx')
   })
   .post(checkWriter, async (req, res) => {
     const {title, content} = req.body || {};
-    if (!validPost(title, content)) {
+    if (typeof title !== 'string' || typeof content !== 'string' || !title.trim() || !content.trim()) {
       return res.status(400).send('제목과 내용을 확인해 주세요.');
     }
     const dbConn = require('../db/dbConnect');
     try {
       const sql = 'update board set title = ?, content = ? where idx = ? and userid = ?';
-      await dbConn.query(sql, [title, content, req.params.idx, req.session.user.userid]);
+      await dbConn.query(sql, [title, content, Number(req.params.idx), req.session.userid]);
       return res.redirect('/board/list/' + res.locals.page);
     } catch (err) {
       console.error('글 수정 오류:', err);
@@ -135,7 +136,7 @@ router.route('/del/:idx')
     const dbConn = require('../db/dbConnect');
     try {
       const sql = 'delete from board where idx = ? and userid = ?';
-      await dbConn.query(sql, [req.params.idx, req.session.user.userid]);
+      await dbConn.query(sql, [Number(req.params.idx), req.session.userid]);
       return res.redirect('/board/list/' + res.locals.page);
     } catch (err) {
       console.error('글 삭제 오류:', err);

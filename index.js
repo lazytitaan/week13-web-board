@@ -30,7 +30,7 @@ app.use('/users', userRoutes);
 app.use('/board', boardRoutes);
 
 app.get('/', (req, res) => {
-  return res.redirect(req.session.user ? '/board/list' : '/users/login');
+  return res.redirect(req.session.userid ? '/board/list' : '/users/login');
 });
 
 app.listen(PORT, '0.0.0.0', () => {
