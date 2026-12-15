@@ -29,6 +29,10 @@
             <td style="white-space: pre-wrap"><%= row.content %></td>
         </tr>
     </table>
-    <a href="/board/list">글목록</a>
+    <% if (row.userid === userid) { %>
+        <a href="/board/edit/<%= row.idx %>?page=<%= page %>">수정</a>
+        <a href="/board/del/<%= row.idx %>?page=<%= page %>">삭제</a>
+    <% } %>
+    <a href="/board/list/<%= page %>">글목록</a>
 </body>
 </html>

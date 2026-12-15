@@ -7,6 +7,11 @@
 </head>
 <body>
     <h1>게시판</h1>
+    <a href="/board/write">글쓰기</a>
+    <a href="/users/info">내 정보</a>
+    <form method="post" action="/users/logout">
+        <button type="submit">로그아웃</button>
+    </form>
     <table>
         <tr>
             <th>번호</th>
@@ -21,7 +26,7 @@
         <tr>
             <td><%= row.idx %></td>
             <td><%= row.userid %></td>
-            <td><a href="/board/view/<%= row.idx %>"><%= row.title %></a></td>
+            <td><a href="/board/view/<%= row.idx %>?page=<%= page %>"><%= row.title %></a></td>
             <td><%= row.reg_date %></td>
             <td><%= row.hit %></td>
         </tr>
