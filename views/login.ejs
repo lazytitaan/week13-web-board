@@ -3,16 +3,23 @@
 <head>
   <meta charset="utf-8">
   <title>로그인</title>
+  <link rel="stylesheet" href="/style.css">
 </head>
 <body>
   <h1>로그인</h1>
   <% if (message) { %><p><%= message %></p><% } %>
   <form action="/users/login" method="post">
-    <label for="userid">아이디</label>
-    <input id="userid" name="userid" required maxlength="20" autocomplete="username">
-    <label for="password">비밀번호</label>
-    <input id="password" name="passwd" type="password" required maxlength="128" autocomplete="current-password">
-    <button type="submit">로그인</button>
+    <p>
+      <label for="userid">아이디</label>
+      <input id="userid" name="userid" required maxlength="20" autocomplete="username">
+    </p>
+    <p>
+      <label for="password">비밀번호</label>
+      <input id="password" name="passwd" type="password" required maxlength="128" autocomplete="current-password">
+    </p>
+    <p>
+      <button type="submit">로그인</button>
+    </p>
   </form>
   <a href="/users/reg">회원가입</a>
 </body>
